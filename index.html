@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Wielki Quiz Geograficzny - 80 Miast</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; text-align: center; background-color: #e9ecef; margin: 0; padding: 20px; }
+        #info-panel { background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block; margin-bottom: 20px; min-width: 500px; }
+        
+        #map-container { position: relative; display: inline-block; border: 3px solid #333; border-radius: 10px; background: white; cursor: crosshair; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        #map-image { display: block; max-width: 900px; height: auto; } /* Możesz zmienić max-width zależnie od mapy */
+        
+        .dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; transform: translate(-50%, -50%); display: none; pointer-events: none; }
+        #user-dot { background-color: #ff4757; z-index: 10; box-shadow: 0 0 10px red; }
+        #target-dot { background-color: #2ed573; z-index: 9; box-shadow: 0 0 10px green; }
+        
+        button { padding: 12px 25px; font-size: 18px; background: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #218838; }
+        .stat-val { font-weight: bold; color: #007bff; }
+    </style>
+</head>
+<body>
+
+    <div id="info-panel">
+        <h1 id="city-name">Gotowy na wyzwanie?</h1>
+        <p id="msg">Wylosuję miasta powyżej 50k mieszkańców. Celuj w promieniu 50km!</p>
+        <button id="startBtn">START GRY (10 RUND)</button>
+        <div id="stats" style="display:none; margin-top:10px;">
+            Punkty: <span id="points" class="stat-val">0</span> | 
+            Runda: <span id="round" class="stat-val">0</span>/10
+        </div>
+    </div>
+
+    <br>
+
+    <div id="map-container">
+        <img id="map-image" src="mapa1.png" alt="Błąd: Nie znaleziono pliku mapa.png w folderze!">
+        <div id="user-dot" class="dot"></div>
+        <div id="target-dot" class="dot"></div>
+    </div>
+
+    <script>
+        const miasta = [
+            {n:"Warszawa",lat:52.23,lon:21.01},{n:"Kraków",lat:50.06,lon:19.94},{n:"Łódź",lat:51.75,lon:19.45},{n:"Wrocław",lat:51.10,lon:17.03},{n:"Poznań",lat:52.40,lon:16.92},{n:"Gdańsk",lat:54.35,lon:18.64},{n:"Szczecin",lat:53.42,lon:14.55},{n:"Bydgoszcz",lat:53.12,lon:18.00},{n:"Lublin",lat:51.24,lon:22.56},{n:"Białystok",lat:53.13,lon:23.16},{n:"Katowice",lat:50.26,lon:19.02},{n:"Gdynia",lat:54.51,lon:18.53},{n:"Częstochowa",lat:50.81,lon:19.12},{n:"Radom",lat:51.40,lon:21.14},{n:"Rzeszów",lat:50.04,lon:22.00},{n:"Toruń",lat:53.01,lon:18.59},{n:"Sosnowiec",lat:50.28,lon:19.10},{n:"Kielce",lat:50.86,lon:20.62},{n:"Gliwice",lat:50.29,lon:18.67},{n:"Olsztyn",lat:53.77,lon:20.48},{n:"Zabrze",lat:50.30,lon:18.78},{n:"Bielsko-Biała",lat:49.82,lon:19.04},{n:"Bytom",lat:50.34,lon:18.91},{n:"Zielona Góra",lat:51.93,lon:15.50},{n:"Rybnik",lat:50.10,lon:18.54},{n:"Ruda Śląska",lat:50.25,lon:18.85},{n:"Opole",lat:50.67,lon:17.92},{n:"Tychy",lat:50.12,lon:18.98},{n:"Gorzów Wlkp.",lat:52.73,lon:15.23},{n:"Dąbrowa Górnicza",lat:50.32,lon:19.18},{n:"Elbląg",lat:54.15,lon:19.40},{n:"Płock",lat:52.54,lon:19.70},{n:"Wałbrzych",lat:50.77,lon:16.27},{n:"Włocławek",lat:52.64,lon:19.06},{n:"Tarnów",lat:50.01,lon:20.98},{n:"Chorzów",lat:50.29,lon:18.95},{n:"Koszalin",lat:54.19,lon:16.17},{n:"Kalisz",lat:51.76,lon:18.09},{n:"Legnica",lat:51.20,lon:16.15},{n:"Grudziądz",lat:53.48,lon:18.75},{n:"Jaworzno",lat:50.20,lon:19.27},{n:"Słupsk",lat:54.46,lon:17.02},{n:"Jastrzębie-Zdrój",lat:49.95,lon:18.59},{n:"Nowy Sącz",lat:49.61,lon:20.69},{n:"Jelenia Góra",lat:50.90,lon:15.72},{n:"Siedlce",lat:52.16,lon:22.29},{n:"Mysłowice",lat:50.24,lon:19.13},{n:"Konin",lat:52.22,lon:18.25},{n:"Piła",lat:53.15,lon:16.73},{n:"Piotrków Tryb.",lat:51.40,lon:19.70},{n:"Inowrocław",lat:52.79,lon:18.26},{n:"Lubin",lat:51.39,lon:16.20},{n:"Ostrów Wlkp.",lat:51.65,lon:17.81},{n:"Suwałki",lat:54.11,lon:22.93},{n:"Stargard",lat:53.33,lon:15.04},{n:"Gniezno",lat:52.53,lon:17.58},{n:"Ostrowiec Św.",lat:50.93,lon:21.38},{n:"Siemianowice Śl.",lat:50.30,lon:19.02},{n:"Głogów",lat:51.66,lon:16.08},{n:"Pabianice",lat:51.66,lon:19.34},{n:"Leszno",lat:51.84,lon:16.57},{n:"Żory",lat:50.04,lon:18.69},{n:"Zamość",lat:50.72,lon:23.25},{n:"Pruszków",lat:52.16,lon:20.81},{n:"Łomża",lat:53.17,lon:22.05},{n:"Ełk",lat:53.82,lon:22.36},{n:"Tarnowskie Góry",lat:50.44,lon:18.85},{n:"Tomaszów Maz.",lat:51.52,lon:20.00},{n:"Chełm",lat:51.13,lon:23.47},{n:"Mielec",lat:50.28,lon:21.42},{n:"Kędzierzyn-Koźle",lat:50.34,lon:18.21},{n:"Przemyśl",lat:49.78,lon:22.76},{n:"Stalowa Wola",lat:50.57,lon:22.05},{n:"Tczew",lat:54.08,lon:18.78},{n:"Biała Podlaska",lat:52.03,lon:23.12},{n:"Bełchatów",lat:51.36,lon:19.35},{n:"Legionowo",lat:52.39,lon:20.93},{n:"Będzin",lat:50.32,lon:19.12}
+        ];
+
+        let punkty = 0, runda = 0, cel = null, aktywna = false, blokada = false;
+
+        const btn = document.getElementById('startBtn');
+        const container = document.getElementById('map-container');
+        const img = document.getElementById('map-image');
+
+        btn.onclick = () => {
+            punkty = 0; runda = 0; aktywna = true;
+            btn.style.display = 'none';
+            document.getElementById('stats').style.display = 'block';
+            nastepnaRunda();
+        };
+
+        function nastepnaRunda() {
+            if (runda >= 10) {
+                document.getElementById('city-name').innerText = "KONIEC!";
+                document.getElementById('msg').innerText = `Twój wynik to ${punkty} na 10 punktów.`;
+                btn.style.display = 'inline-block';
+                btn.innerText = "ZAGRAJ PONOWNIE";
+                aktywna = false; return;
+            }
+            runda++;
+            document.getElementById('round').innerText = runda;
+            document.getElementById('points').innerText = punkty;
+            cel = miasta[Math.floor(Math.random() * miasta.length)];
+            document.getElementById('city-name').innerText = cel.n;
+            document.getElementById('msg').innerText = "Zaznacz to miasto na mapie!";
+            document.getElementById('user-dot').style.display = 'none';
+            document.getElementById('target-dot').style.display = 'none';
+            blokada = false;
+        }
+
+        container.onclick = (e) => {
+            if (!aktywna || blokada) return;
+            blokada = true;
+
+            const rect = container.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Skalowanie współrzędnych (zakładając standardową mapę Polski)
+            const lon = 14.12 + (x / rect.width) * (24.15 - 14.12);
+            const lat = 54.90 - (y / rect.height) * (54.90 - 49.00);
+
+            // Oblicz dystans Haversine (dokładny)
+            const R = 6371;
+            const dLat = (lat - cel.lat) * Math.PI / 180;
+            const dLon = (lon - cel.lon) * Math.PI / 180;
+            const a = Math.sin(dLat/2)**2 + Math.cos(cel.lat*Math.PI/180) * Math.cos(lat*Math.PI/180) * Math.sin(dLon/2)**2;
+            const dystans = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+            // Pokaż kropki
+            showDot('user-dot', x, y);
+            const tx = (cel.lon - 14.12) / (24.15 - 14.12) * rect.width;
+            const ty = (54.90 - cel.lat) / (54.90 - 49.00) * rect.height;
+            showDot('target-dot', tx, ty);
+
+            if (dystans <= 50) {
+                punkty++;
+                document.getElementById('msg').innerHTML = `<b style="color:green">TRAFIONY!</b> (${Math.round(dystans)} km)`;
+            } else {
+                document.getElementById('msg').innerHTML = `<b style="color:red">PUDŁO!</b> (${Math.round(dystans)} km)`;
+            }
+
+            setTimeout(nastepnaRunda, 2000);
+        };
+
+        function showDot(id, x, y) {
+            const d = document.getElementById(id);
+            d.style.left = x + "px";
+            d.style.top = y + "px";
+            d.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
